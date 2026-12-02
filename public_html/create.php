@@ -1,10 +1,42 @@
+<?php
+require __DIR__ . '/../app/conn.php';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $afbeelding = null;
+
+    if (!empty($_FILES['afbeelding']['name']) && $_FILES['afbeelding']['error'] === UPLOAD_ERR_OK) {
+        $toegestaan = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+        $mime = mime_content_type($_FILES['afbeelding']['tmp_name']);
+        if (isset($toegestaan[$mime])) {
+            $afbeelding = uniqid('game_') . '.' . $toegestaan[$mime];
+            move_uploaded_file($_FILES['afbeelding']['tmp_name'], __DIR__ . '/uploads/' . $afbeelding);
+        }
+    }
+
+    $stmt = $conn->prepare("INSERT INTO games (game_name, platform, genre, release_date, rating, status, afbeelding, notitie)
+                            VALUES (:game_name, :platform, :genre, :release_date, :rating, :status, :afbeelding, :notitie)");
+    $stmt->execute([
+        'game_name'    => trim($_POST['game_name']),
+        'platform'     => $_POST['platform'],
+        'genre'        => $_POST['genre'],
+        'release_date' => $_POST['release_date'] ?: null,
+        'rating'       => (int)$_POST['rating'],
+        'status'       => $_POST['status'],
+        'afbeelding'   => $afbeelding,
+        'notitie'      => trim($_POST['notitie']) ?: null,
+    ]);
+
+    header('Location: index.php');
+    exit;
+}
+?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="nl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nieuwe Game</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
@@ -12,10 +44,9 @@
 
     <main class="main">
         <form action="" method="post" enctype="multipart/form-data">
-        
-        <label for="game_name">Game Naam:</label>
-        <input type="text" name="game_name" placeholder="Game Naam">
 
+        <label for="game_name">Game Naam:</label>
+        <input type="text" id="game_name" name="game_name" placeholder="Game Naam" required>
 
         <label for="platform">Platform:</label>
         <select id="platform" name="platform">
@@ -24,7 +55,6 @@
             <option value="xbox">Xbox</option>
             <option value="nintendo">Nintendo</option>
         </select>
-
 
         <label for="genre">Genre:</label>
         <select id="genre" name="genre">
@@ -56,12 +86,9 @@
         <textarea id="notitie" name="notitie" rows="3" maxlength="255"
                   placeholder="Korte notitie"></textarea>
 
-        </textarea>
-
         <input type="submit" value="Toevoegen">
         </form>
     </main>
 
     <?php include 'footer.php';?>
 </body>
-</html>

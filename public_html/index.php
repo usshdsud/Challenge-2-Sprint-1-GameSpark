@@ -54,10 +54,10 @@ $statussen = ['wishlist' => 'Wishlist', 'inbezit' => 'In bezit', 'speeltnu' => '
                     <div class="acties">
                         <a class="knop" href="edit.php?id=<?= (int)$game['id'] ?>">Bewerken</a>
 
-                        <form class="delete-form" action="delete.php method="post"
-                                onsubmit="return confirm('Weet je zeker dat je deze game wilt verwijderen?');">
-                                <input type="hidden" name="id" value="<?= (int)$game['id'] ?>">
-                                <button class="knop knop-gevaar" type="submit">Verwijderen</button>
+                        <form class="delete-form" action="delete.php" method="post"
+                              onsubmit="return confirm('Weet je zeker dat je deze game wilt verwijderen?');">
+                            <input type="hidden" name="id" value="<?= (int)$game['id'] ?>">
+                            <button class="knop knop-gevaar" type="submit">Verwijderen</button>
                         </form>
                     </div>
                 </div>

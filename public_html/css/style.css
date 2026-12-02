@@ -6,7 +6,7 @@
     --accent: #f5c518;
 }
 
-* { 
+* {
     box-sizing: border-box;
 }
 
@@ -21,8 +21,9 @@ body {
     line-height: 1.5;
 }
 
-a { 
-    color: inherit; text-decoration: none;
+a {
+    color: inherit;
+    text-decoration: none;
 }
 
 .topbar {
@@ -35,24 +36,18 @@ a {
 }
 
 .logo {
-    font-weight: 800; font-size: 1.3rem; color: var(--accent); 
+    font-weight: 800;
+    font-size: 1.3rem;
+    color: var(--accent);
 }
 
-nav { 
-    display: flex; gap: 20px; 
+nav {
+    display: flex;
+    gap: 20px;
 }
 
-nav a {
-    color: var(--muted); 
-}
-
-nav a:hover {
-    color: var(--text); 
-}
-
-.main { 
-    flex: 1; 
-}
+nav a { color: var(--muted); }
+nav a:hover { color: var(--text); }
 
 .footer {
     display: flex;
@@ -67,16 +62,11 @@ nav a:hover {
     font-size: 0.9rem;
 }
 
-.footer p {
-    margin: 0; 
-}
+.footer p { margin: 0; }
 
 @media (max-width: 560px) {
     .topbar, .footer { flex-direction: column; gap: 10px; }
 }
-
-
-
 
 .main {
     flex: 1;
@@ -86,7 +76,15 @@ nav a:hover {
     padding: 40px 20px;
 }
 
-form {
+/* Home pagina: onder elkaar in plaats van gecentreerd */
+.main-lijst {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+}
+
+/* Formulier (alleen direct in main, dus niet de verwijderknop) */
+main > form {
     background: var(--panel);
     padding: 32px;
     border-radius: 12px;
@@ -108,7 +106,8 @@ label {
 
 input[type="text"],
 input[type="date"],
-select {
+select,
+textarea {
     width: 100%;
     padding: 12px 14px;
     background: var(--bg);
@@ -120,24 +119,26 @@ select {
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-input[type="text"]::placeholder {
+textarea { resize: vertical; }
+
+input[type="text"]::placeholder,
+textarea::placeholder {
     color: #5c6375;
 }
 
 input[type="text"]:focus,
 input[type="date"]:focus,
-select:focus {
+select:focus,
+textarea:focus {
     outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 3px rgba(245, 197, 24, 0.15);
 }
 
-
 input[type="date"]::-webkit-calendar-picker-indicator {
     filter: invert(1);
     cursor: pointer;
 }
-
 
 input[type="range"] {
     width: 100%;
@@ -146,6 +147,20 @@ input[type="range"] {
     margin: 6px 0;
 }
 
+input[type="file"] {
+    width: 100%;
+    color: var(--muted);
+}
+
+input[type="file"]::file-selector-button {
+    padding: 8px 14px;
+    margin-right: 10px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid #2a2e3b;
+    border-radius: 8px;
+    cursor: pointer;
+}
 
 input[type="submit"] {
     margin-top: 8px;
@@ -160,38 +175,36 @@ input[type="submit"] {
     transition: opacity 0.2s, transform 0.1s;
 }
 
-input[type="submit"]:hover {
-    opacity: 0.9;
+input[type="submit"]:hover { opacity: 0.9; }
+input[type="submit"]:active { transform: scale(0.98); }
+
+/* Foutmelding */
+.fout {
+    margin: 0;
+    padding: 12px 16px;
+    background: rgba(255, 90, 90, 0.12);
+    border: 1px solid #ff5a5a;
+    border-radius: 8px;
+    color: #ff8a8a;
 }
 
-input[type="submit"]:active {
-    transform: scale(0.98);
+
+.fout:empty {
+    display: none;
 }
 
+/* Games overzicht */
 .grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 1.5rem;
     max-width: 1200px;
+    width: 100%;
     margin: 0 auto;
 }
 
-.card{
-    backgroundcolor: #1c1f29;
-    border-radius: 12px;
-    overflow: hidden;
-    transition: transform 0.2s, box-shadow 0.2s;
-}
-
-/* Home pagina: onder elkaar in plaats van gecentreerd */
-.main-lijst {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-}
-
 .card {
-    background-color: var(--panel);   /* was: backgroundcolor */
+    background-color: var(--panel);
     border: 1px solid #2a2e3b;
     border-radius: 12px;
     overflow: hidden;
@@ -219,11 +232,14 @@ input[type="submit"]:active {
     font-size: 0.8rem;
 }
 
-.acties { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
-
-.delete-form {
-    all: unset;
+.acties {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    align-items: center;
 }
+
+.delete-form { display: inline; }
 
 .knop {
     display: inline-block;
@@ -234,8 +250,12 @@ input[type="submit"]:active {
     border-radius: 8px;
     font-weight: 700;
     font-size: 0.9rem;
+    font-family: inherit;
     cursor: pointer;
     margin: 0;
 }
 
-.knop-gevaar { background: #ff5a5a; color: #fff; }
+.knop-gevaar {
+    background: #ff5a5a;
+    color: #fff;
+}f

@@ -19,8 +19,6 @@ $statussen = ['wishlist' => 'Wishlist', 'inbezit' => 'In bezit', 'speeltnu' => '
     <?php include 'header.php';?>
 
     <main class="main main-lijst">
-        <h1>Welkom bij mijn games</h1>
-        <p>Hier zijn de games die ik heb gespeeld of nog wil spelen.</p>
 
         <div class="grid">
             <?php foreach ($games as $game): ?>

@@ -12,12 +12,26 @@ if (!$game) {
     exit;
 }
 
+$platforms = ['pc' => 'PC', 'playstation' => 'PlayStation', 'xbox' => 'Xbox', 'nintendo' => 'Nintendo'];
+$stmt = $conn->prepare('SELECT platform FROM game_platforms WHERE game_id = :id');
+$stmt->execute(['id' => $id]);
+$currentPlatforms = $stmt->fetchAll(PDO::FETCH_COLUMN);
+$selectedPlatforms = $_SERVER['REQUEST_METHOD'] === 'POST'
+    ? ($_POST['platforms'] ?? [])
+    : $currentPlatforms;
+if (!is_array($selectedPlatforms)) {
+    $selectedPlatforms = [];
+}
+$selectedPlatforms = array_values(array_unique(array_intersect($selectedPlatforms, array_keys($platforms))));
+
 $fout = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $datum = trim($_POST['release_date'] ?? '');
 
-    if ($datum === '') {
+    if (!$selectedPlatforms) {
+        $fout = 'Kies minimaal één platform.';
+    } elseif ($datum === '') {
         $fout = 'Vul de releasedatum in.';
     } else {
         $afbeelding = $game['afbeelding'];
@@ -28,7 +42,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (isset($toegestaan[$mime])) {
                 $nieuw = uniqid('game_') . '.' . $toegestaan[$mime];
-                move_uploaded_file($_FILES['afbeelding']['tmp_name'], __DIR__ . '/uploads/' . $nieuw);
+                $uploadMap = __DIR__ . '/uploads';
+                if (!is_dir($uploadMap)) {
+                    mkdir($uploadMap, 0755, true);
+                }
+                move_uploaded_file($_FILES['afbeelding']['tmp_name'], $uploadMap . '/' . $nieuw);
 
                 if ($afbeelding) {
                     @unlink(__DIR__ . '/uploads/' . basename($afbeelding));
@@ -37,6 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
+        $conn->beginTransaction();
         $stmt = $conn->prepare("UPDATE games SET
                                     game_name = :game_name,
                                     platform = :platform,
@@ -49,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 WHERE id = :id");
         $stmt->execute([
             'game_name'    => trim($_POST['game_name']),
-            'platform'     => $_POST['platform'],
+            'platform'     => $selectedPlatforms[0],
             'genre'        => $_POST['genre'],
             'release_date' => $datum,
             'rating'       => (int)$_POST['rating'],
@@ -59,12 +78,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'id'           => $id,
         ]);
 
+        $stmt = $conn->prepare('DELETE FROM game_platforms WHERE game_id = :id');
+        $stmt->execute(['id' => $id]);
+        $platformStmt = $conn->prepare('INSERT INTO game_platforms (game_id, platform) VALUES (:game_id, :platform)');
+        foreach ($selectedPlatforms as $platform) {
+            $platformStmt->execute(['game_id' => $id, 'platform' => $platform]);
+        }
+        $conn->commit();
+
         header('Location: index.php');
         exit;
     }
 }
 
-$platforms = ['pc' => 'PC', 'playstation' => 'PlayStation', 'xbox' => 'Xbox', 'nintendo' => 'Nintendo'];
 $genres    = ['action' => 'Action', 'adventure' => 'Adventure', 'rpg' => 'RPG', 'strategy' => 'Strategy', 'sports' => 'Sports'];
 $statussen = ['wishlist' => 'Wishlist', 'inbezit' => 'In bezit', 'speeltnu' => 'Speelt nu', 'uitgespeeld' => 'Uitgespeeld'];
 ?>
@@ -87,12 +113,15 @@ $statussen = ['wishlist' => 'Wishlist', 'inbezit' => 'In bezit', 'speeltnu' => '
         <input type="text" id="game_name" name="game_name" required
                value="<?= htmlspecialchars($game['game_name']) ?>">
 
-        <label for="platform">Platform:</label>
-        <select id="platform" name="platform">
+        <fieldset class="platform-options">
+            <legend>Platformen (kies er één of meer):</legend>
             <?php foreach ($platforms as $waarde => $naam): ?>
-                <option value="<?= $waarde ?>" <?= $game['platform'] === $waarde ? 'selected' : '' ?>><?= $naam ?></option>
+                <label>
+                    <input type="checkbox" name="platforms[]" value="<?= htmlspecialchars($waarde) ?>" <?= in_array($waarde, $selectedPlatforms, true) ? 'checked' : '' ?>>
+                    <?= htmlspecialchars($naam) ?>
+                </label>
             <?php endforeach; ?>
-        </select>
+        </fieldset>
 
         <label for="genre">Genre:</label>
         <select id="genre" name="genre">

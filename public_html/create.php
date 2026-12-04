@@ -2,12 +2,20 @@
 require __DIR__ . '/../app/conn.php';
 
 $fout = '';
+$platforms = ['pc' => 'PC', 'playstation' => 'PlayStation', 'xbox' => 'Xbox', 'nintendo' => 'Nintendo'];
+$selectedPlatforms = $_POST['platforms'] ?? [];
+if (!is_array($selectedPlatforms)) {
+    $selectedPlatforms = [];
+}
+$selectedPlatforms = array_values(array_unique(array_intersect($selectedPlatforms, array_keys($platforms))));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $naam = trim($_POST['game_name']);
     $datum = trim($_POST['release_date'] ?? '');
 
-    if ($datum === '') {
+    if (!$selectedPlatforms) {
+        $fout = 'Kies minimaal één platform.';
+    } elseif ($datum === '') {
         $fout = 'Vul de releasedatum in.';
     } else {
         $jaar = (int)date('Y', strtotime($datum));
@@ -27,15 +35,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $mime = mime_content_type($_FILES['afbeelding']['tmp_name']);
                 if (isset($toegestaan[$mime])) {
                     $afbeelding = uniqid('game_') . '.' . $toegestaan[$mime];
-                    move_uploaded_file($_FILES['afbeelding']['tmp_name'], __DIR__ . '/uploads/' . $afbeelding);
+                    $uploadMap = __DIR__ . '/uploads';
+                    if (!is_dir($uploadMap)) {
+                        mkdir($uploadMap, 0755, true);
+                    }
+                    move_uploaded_file($_FILES['afbeelding']['tmp_name'], $uploadMap . '/' . $afbeelding);
                 }
             }
 
+            $conn->beginTransaction();
             $stmt = $conn->prepare("INSERT INTO games (game_name, platform, genre, release_date, rating, status, afbeelding, notitie)
                                     VALUES (:game_name, :platform, :genre, :release_date, :rating, :status, :afbeelding, :notitie)");
             $stmt->execute([
                 'game_name'    => $naam,
-                'platform'     => $_POST['platform'],
+                'platform'     => $selectedPlatforms[0],
                 'genre'        => $_POST['genre'],
                 'release_date' => $datum,
                 'rating'       => (int)$_POST['rating'],
@@ -43,6 +56,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'afbeelding'   => $afbeelding,
                 'notitie'      => trim($_POST['notitie']) ?: null,
             ]);
+            $gameId = (int)$conn->lastInsertId();
+            $platformStmt = $conn->prepare('INSERT INTO game_platforms (game_id, platform) VALUES (:game_id, :platform)');
+            foreach ($selectedPlatforms as $platform) {
+                $platformStmt->execute(['game_id' => $gameId, 'platform' => $platform]);
+            }
+            $conn->commit();
 
             header('Location: index.php');
             exit;
@@ -73,13 +92,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <label for="game_name">Game Naam:</label>
         <input type="text" id="game_name" name="game_name" placeholder="Game Naam" required>
 
-        <label for="platform">Platform:</label>
-        <select id="platform" name="platform">
-            <option value="pc">PC</option>
-            <option value="playstation">PlayStation</option>
-            <option value="xbox">Xbox</option>
-            <option value="nintendo">Nintendo</option>
-        </select>
+        <fieldset class="platform-options">
+            <legend>Platformen (kies er één of meer):</legend>
+            <?php foreach ($platforms as $waarde => $naam): ?>
+                <label>
+                    <input type="checkbox" name="platforms[]" value="<?= htmlspecialchars($waarde) ?>" <?= in_array($waarde, $selectedPlatforms, true) ? 'checked' : '' ?>>
+                    <?= htmlspecialchars($naam) ?>
+                </label>
+            <?php endforeach; ?>
+        </fieldset>
 
         <label for="genre">Genre:</label>
         <select id="genre" name="genre">

@@ -4,6 +4,7 @@ CREATE DATABASE IF NOT EXISTS gamespark
 
 USE gamespark;
 
+DROP TABLE IF EXISTS game_platforms;
 DROP TABLE IF EXISTS games;
 
 CREATE TABLE games (
@@ -20,8 +21,18 @@ CREATE TABLE games (
     CONSTRAINT chk_rating CHECK (rating BETWEEN 0 AND 5)
 );
 
+CREATE TABLE game_platforms (
+    game_id INT UNSIGNED NOT NULL,
+    platform ENUM('pc','playstation','xbox','nintendo') NOT NULL,
+    PRIMARY KEY (game_id, platform),
+    CONSTRAINT fk_game_platforms_game FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE
+);
+
 INSERT INTO games (game_name, platform, genre, release_date, rating, status) VALUES
     ('Elden Ring', 'pc', 'rpg', '2022-02-25', 5, 'uitgespeeld'),
     ('FC 25', 'playstation', 'sports', '2024-09-27', 3, 'speeltnu'),
     ('Civilization VI', 'pc', 'strategy', '2016-10-21', 4, 'inbezit'),
     ('Zelda: Tears of the Kingdom', 'nintendo', 'adventure', '2023-05-12', 5, 'wishlist');
+
+INSERT INTO game_platforms (game_id, platform)
+SELECT id, platform FROM games;

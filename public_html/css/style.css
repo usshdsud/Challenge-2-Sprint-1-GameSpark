@@ -78,9 +78,81 @@ nav a:hover { color: var(--text); }
 
 
 .main-lijst {
-    flex-direction: column;
+    flex-direction: row;
     align-items: stretch;
     justify-content: flex-start;
+    gap: 24px;
+    max-width: 1600px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.filter-panel {
+    flex: 0 0 250px;
+    width: 250px;
+    margin: 0;
+    padding: 16px;
+    background: var(--panel);
+    border: 1px solid #2a2e3b;
+    border-radius: 12px;
+}
+
+.filter-panel h1 {
+    margin: 0 0 16px;
+    font-size: 1.25rem;
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+
+.filter-field label {
+    display: block;
+    margin: 0;
+    padding-bottom: 6px;
+}
+
+.filter-field select {
+    width: 100%;
+}
+
+.filter-acties {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.filter-acties .knop {
+    text-align: center;
+}
+
+.knop-reset {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid #454b5c;
+}
+
+.empty-state {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+    .main-lijst {
+        flex-direction: column;
+    }
+
+    .filter-panel {
+        flex-basis: auto;
+        width: 100%;
+    }
+
+    .filters {
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        align-items: end;
+    }
 }
 
 main > form {
@@ -161,6 +233,38 @@ input[type="file"]::file-selector-button {
     cursor: pointer;
 }
 
+.platform-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid #2a2e3b;
+    border-radius: 8px;
+}
+
+.platform-options legend {
+    padding: 0 6px;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.platform-options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.platform-options input[type="checkbox"] {
+    margin: 0;
+    accent-color: var(--accent);
+}
+
 input[type="submit"] {
     margin-top: 8px;
     padding: 12px 20px;
@@ -200,7 +304,19 @@ input[type="submit"]:active { transform: scale(0.98); }
     margin: 0 auto;
 }
 
+.main-lijst > .grid {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    align-content: start;
+    align-items: start;
+    grid-auto-rows: max-content;
+}
+
 .card {
+    align-self: start;
+    width: 100%;
     background-color: var(--panel);
     border: 1px solid #2a2e3b;
     border-radius: 12px;
@@ -212,6 +328,15 @@ input[type="submit"]:active { transform: scale(0.98); }
     height: 160px;
     object-fit: cover;
     display: block;
+}
+
+.card-no-image {
+    display: grid;
+    place-items: center;
+    height: 160px;
+    background: #171922;
+    color: var(--muted);
+    font-size: 0.9rem;
 }
 
 .card-body { padding: 16px; }

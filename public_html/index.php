@@ -1,14 +1,73 @@
 <?php
 require __DIR__ . '/../app/conn.php';
 
-$games = $conn->query("SELECT * FROM games ORDER BY created_at DESC")->fetchAll();
-
 $platforms = ['pc' => 'PC', 'playstation' => 'PlayStation', 'xbox' => 'Xbox', 'nintendo' => 'Nintendo'];
-$genres   = ['action' => 'Action', 'adventure' => 'Adventure', 'rpg' => 'RPG', 'strategy' => 'Strategy', 'sports' => 'Sports'];
+$genres = ['action' => 'Action', 'adventure' => 'Adventure', 'rpg' => 'RPG', 'strategy' => 'Strategy', 'sports' => 'Sports'];
 $statussen = ['wishlist' => 'Wishlist', 'inbezit' => 'In bezit', 'speeltnu' => 'Speelt nu', 'uitgespeeld' => 'Uitgespeeld'];
+
+$filters = [
+    'platform' => $_GET['platform'] ?? '',
+    'genre' => $_GET['genre'] ?? '',
+    'status' => $_GET['status'] ?? '',
+    'rating_min' => $_GET['rating_min'] ?? '',
+    'rating_max' => $_GET['rating_max'] ?? '',
+];
+
+foreach (['platform' => $platforms, 'genre' => $genres, 'status' => $statussen] as $filter => $options) {
+    if (!array_key_exists($filters[$filter], $options)) {
+        $filters[$filter] = '';
+    }
+}
+
+foreach (['rating_min', 'rating_max'] as $filter) {
+    if ($filters[$filter] !== '' && (!ctype_digit((string)$filters[$filter]) || (int)$filters[$filter] > 5)) {
+        $filters[$filter] = '';
+    }
+}
+
+$conditions = [];
+$parameters = [];
+foreach (['genre', 'status'] as $filter) {
+    if ($filters[$filter] !== '') {
+        $conditions[] = "$filter = :$filter";
+        $parameters[$filter] = $filters[$filter];
+    }
+}
+if ($filters['platform'] !== '') {
+    $conditions[] = 'EXISTS (SELECT 1 FROM game_platforms gp WHERE gp.game_id = games.id AND gp.platform = :platform)';
+    $parameters['platform'] = $filters['platform'];
+}
+if ($filters['rating_min'] !== '') {
+    $conditions[] = 'rating >= :rating_min';
+    $parameters['rating_min'] = (int)$filters['rating_min'];
+}
+if ($filters['rating_max'] !== '') {
+    $conditions[] = 'rating <= :rating_max';
+    $parameters['rating_max'] = (int)$filters['rating_max'];
+}
+
+$query = 'SELECT * FROM games';
+if ($conditions) {
+    $query .= ' WHERE ' . implode(' AND ', $conditions);
+}
+$query .= ' ORDER BY created_at DESC';
+$stmt = $conn->prepare($query);
+$stmt->execute($parameters);
+$games = $stmt->fetchAll();
+$gamePlatforms = [];
+if ($games) {
+    $gameIds = array_map('intval', array_column($games, 'id'));
+    $placeholders = implode(', ', array_fill(0, count($gameIds), '?'));
+    $stmt = $conn->prepare("SELECT game_id, platform FROM game_platforms WHERE game_id IN ($placeholders) ORDER BY game_id");
+    $stmt->execute($gameIds);
+    foreach ($stmt->fetchAll() as $gamePlatform) {
+        $gamePlatforms[$gamePlatform['game_id']][] = $gamePlatform['platform'];
+    }
+}
+$hasFilters = count(array_filter($filters, static fn($value) => $value !== '')) > 0;
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="nl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,20 +78,84 @@ $statussen = ['wishlist' => 'Wishlist', 'inbezit' => 'In bezit', 'speeltnu' => '
     <?php include 'header.php';?>
 
     <main class="main main-lijst">
+        <section class="filter-panel" aria-labelledby="filter-kop">
+            <h1 id="filter-kop">Games filteren</h1>
+            <form class="filters" method="get" action="index.php">
+                <div class="filter-field">
+                    <label for="filter-platform">Platform:</label>
+                    <select id="filter-platform" name="platform">
+                        <option value="">Alle platformen</option>
+                        <?php foreach ($platforms as $value => $label): ?>
+                            <option value="<?= htmlspecialchars($value) ?>" <?= $filters['platform'] === $value ? 'selected' : '' ?>><?= htmlspecialchars($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="filter-field">
+                    <label for="filter-genre">Genre:</label>
+                    <select id="filter-genre" name="genre">
+                        <option value="">Alle genres</option>
+                        <?php foreach ($genres as $value => $label): ?>
+                            <option value="<?= htmlspecialchars($value) ?>" <?= $filters['genre'] === $value ? 'selected' : '' ?>><?= htmlspecialchars($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="filter-field">
+                    <label for="filter-status">Status:</label>
+                    <select id="filter-status" name="status">
+                        <option value="">Alle statussen</option>
+                        <?php foreach ($statussen as $value => $label): ?>
+                            <option value="<?= htmlspecialchars($value) ?>" <?= $filters['status'] === $value ? 'selected' : '' ?>><?= htmlspecialchars($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="filter-field">
+                    <label for="rating-min">Min. sterren:</label>
+                    <select id="rating-min" name="rating_min">
+                        <option value="">Geen minimum</option>
+                        <?php for ($rating = 0; $rating <= 5; $rating++): ?>
+                            <option value="<?= $rating ?>" <?= (string)$rating === (string)$filters['rating_min'] ? 'selected' : '' ?>><?= $rating ?></option>
+                        <?php endfor; ?>
+                    </select>
+                </div>
+
+                <div class="filter-field">
+                    <label for="rating-max">Max. sterren:</label>
+                    <select id="rating-max" name="rating_max">
+                        <option value="">Geen maximum</option>
+                        <?php for ($rating = 0; $rating <= 5; $rating++): ?>
+                            <option value="<?= $rating ?>" <?= (string)$rating === (string)$filters['rating_max'] ? 'selected' : '' ?>><?= $rating ?></option>
+                        <?php endfor; ?>
+                    </select>
+                </div>
+
+                <div class="filter-acties">
+                    <button class="knop" type="submit">Filteren</button>
+                    <a class="knop knop-reset" href="index.php">Filters wissen</a>
+                </div>
+            </form>
+        </section>
 
         <div class="grid">
             <?php foreach ($games as $game): ?>
             <article class="card">
-                <?php if ($game['afbeelding']): ?>
+                <?php if ($game['afbeelding'] && is_file(__DIR__ . '/uploads/' . basename($game['afbeelding']))): ?>
                     <img src="uploads/<?= htmlspecialchars($game['afbeelding']); ?>"
                          alt="<?= htmlspecialchars($game['game_name']) ?>">
+                <?php elseif ($game['afbeelding']): ?>
+                    <div class="card-no-image">Afbeelding niet beschikbaar</div>
                 <?php endif; ?>
 
                 <div class="card-body">
                     <h2><?= htmlspecialchars($game['game_name']); ?></h2>
 
                     <p class="meta">
-                        <?= htmlspecialchars($platforms[$game['platform']] ?? $game['platform']) ?>
+                        <?= htmlspecialchars(implode(', ', array_map(
+                            static fn($platform) => $platforms[$platform] ?? $platform,
+                            $gamePlatforms[$game['id']] ?? [$game['platform']]
+                        ))) ?>
                         |
                         <?= htmlspecialchars($genres[$game['genre']] ?? $game['genre']) ?>
                     </p>
@@ -63,7 +186,10 @@ $statussen = ['wishlist' => 'Wishlist', 'inbezit' => 'In bezit', 'speeltnu' => '
             <?php endforeach; ?>
 
             <?php if (empty($games)): ?>
-                <p>Er zijn nog geen games toegevoegd. <a class="knop" href="create.php">Voeg er een toe!</a></p>
+                <p class="empty-state">
+                    <?= $hasFilters ? 'Geen games gevonden met deze filters.' : 'Er zijn nog geen games toegevoegd.' ?>
+                    <?php if (!$hasFilters): ?> <a class="knop" href="create.php">Voeg er een toe!</a><?php endif; ?>
+                </p>
             <?php endif; ?>
         </div>
     </main>

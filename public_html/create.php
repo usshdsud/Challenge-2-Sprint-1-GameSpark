@@ -5,43 +5,48 @@ $fout = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $naam = trim($_POST['game_name']);
-    $datum = $_POST['release_date'] ?: null;
-    $jaar = $datum ? (int)date('Y', strtotime($datum)) : null;
+    $datum = trim($_POST['release_date'] ?? '');
 
-    $stmt = $conn->prepare("SELECT COUNT(*) FROM games
-                            WHERE LOWER(game_name) = LOWER(:naam)
-                            AND ((:jaar IS NULL AND release_date IS NULL) OR YEAR(release_date) = :jaar2)");
-    $stmt->execute(['naam' => $naam, 'jaar' => $jaar, 'jaar2' => $jaar]);
-
-    if ($stmt->fetchColumn() > 0) {
-        $fout = 'Deze game bestaat al' . ($jaar ? " met releasejaar $jaar" : ' zonder releasedatum') . '. Dezelfde naam met een ander jaar mag wel.';
+    if ($datum === '') {
+        $fout = 'Vul de releasedatum in.';
     } else {
-        $afbeelding = null;
+        $jaar = (int)date('Y', strtotime($datum));
 
-        if (!empty($_FILES['afbeelding']['name']) && $_FILES['afbeelding']['error'] === UPLOAD_ERR_OK) {
-            $toegestaan = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-            $mime = mime_content_type($_FILES['afbeelding']['tmp_name']);
-            if (isset($toegestaan[$mime])) {
-                $afbeelding = uniqid('game_') . '.' . $toegestaan[$mime];
-                move_uploaded_file($_FILES['afbeelding']['tmp_name'], __DIR__ . '/uploads/' . $afbeelding);
+        $stmt = $conn->prepare("SELECT COUNT(*) FROM games
+                                WHERE LOWER(game_name) = LOWER(:naam)
+                                AND YEAR(release_date) = :jaar");
+        $stmt->execute(['naam' => $naam, 'jaar' => $jaar]);
+
+        if ($stmt->fetchColumn() > 0) {
+            $fout = "Deze game bestaat al met releasejaar $jaar. Dezelfde naam met een ander jaar mag wel.";
+        } else {
+            $afbeelding = null;
+
+            if (!empty($_FILES['afbeelding']['name']) && $_FILES['afbeelding']['error'] === UPLOAD_ERR_OK) {
+                $toegestaan = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+                $mime = mime_content_type($_FILES['afbeelding']['tmp_name']);
+                if (isset($toegestaan[$mime])) {
+                    $afbeelding = uniqid('game_') . '.' . $toegestaan[$mime];
+                    move_uploaded_file($_FILES['afbeelding']['tmp_name'], __DIR__ . '/uploads/' . $afbeelding);
+                }
             }
+
+            $stmt = $conn->prepare("INSERT INTO games (game_name, platform, genre, release_date, rating, status, afbeelding, notitie)
+                                    VALUES (:game_name, :platform, :genre, :release_date, :rating, :status, :afbeelding, :notitie)");
+            $stmt->execute([
+                'game_name'    => $naam,
+                'platform'     => $_POST['platform'],
+                'genre'        => $_POST['genre'],
+                'release_date' => $datum,
+                'rating'       => (int)$_POST['rating'],
+                'status'       => $_POST['status'],
+                'afbeelding'   => $afbeelding,
+                'notitie'      => trim($_POST['notitie']) ?: null,
+            ]);
+
+            header('Location: index.php');
+            exit;
         }
-
-        $stmt = $conn->prepare("INSERT INTO games (game_name, platform, genre, release_date, rating, status, afbeelding, notitie)
-                                VALUES (:game_name, :platform, :genre, :release_date, :rating, :status, :afbeelding, :notitie)");
-        $stmt->execute([
-            'game_name'    => $naam,
-            'platform'     => $_POST['platform'],
-            'genre'        => $_POST['genre'],
-            'release_date' => $datum,
-            'rating'       => (int)$_POST['rating'],
-            'status'       => $_POST['status'],
-            'afbeelding'   => $afbeelding,
-            'notitie'      => trim($_POST['notitie']) ?: null,
-        ]);
-
-        header('Location: index.php');
-        exit;
     }
 }
 ?>
@@ -61,9 +66,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="main">
         <form action="" method="post" enctype="multipart/form-data">
 
-        <php if ($fout): ?>
+        <?php if ($fout): ?>
             <p class="fout"><?= htmlspecialchars($fout) ?></p>
-        <php endif; ?>
+        <?php endif; ?>
 
         <label for="game_name">Game Naam:</label>
         <input type="text" id="game_name" name="game_name" placeholder="Game Naam" required>
@@ -86,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </select>
 
         <label for="release_date">Release Datum:</label>
-        <input type="date" id="release_date" name="release_date">
+        <input type="date" id="release_date" name="release_date" required>
 
         <label for="rating">Beoordeling:</label>
         <input type="range" id="rating" name="rating" min="0" max="5" step="1">

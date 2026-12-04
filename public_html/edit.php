@@ -12,48 +12,56 @@ if (!$game) {
     exit;
 }
 
+$fout = '';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $afbeelding = $game['afbeelding'];
+    $datum = trim($_POST['release_date'] ?? '');
 
-    if (!empty($_FILES['afbeelding']['name']) && $_FILES['afbeelding']['error'] === UPLOAD_ERR_OK) {
-        $toegestaan = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-        $mime = mime_content_type($_FILES['afbeelding']['tmp_name']);
+    if ($datum === '') {
+        $fout = 'Vul de releasedatum in.';
+    } else {
+        $afbeelding = $game['afbeelding'];
 
-        if (isset($toegestaan[$mime])) {
-            $nieuw = uniqid('game_') . '.' . $toegestaan[$mime];
-            move_uploaded_file($_FILES['afbeelding']['tmp_name'], __DIR__ . '/uploads/' . $nieuw);
-            
-            if ($afbeelding) {
-                @unlink(__DIR__ . '/uploads/' . basename($afbeelding));
+        if (!empty($_FILES['afbeelding']['name']) && $_FILES['afbeelding']['error'] === UPLOAD_ERR_OK) {
+            $toegestaan = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+            $mime = mime_content_type($_FILES['afbeelding']['tmp_name']);
+
+            if (isset($toegestaan[$mime])) {
+                $nieuw = uniqid('game_') . '.' . $toegestaan[$mime];
+                move_uploaded_file($_FILES['afbeelding']['tmp_name'], __DIR__ . '/uploads/' . $nieuw);
+
+                if ($afbeelding) {
+                    @unlink(__DIR__ . '/uploads/' . basename($afbeelding));
+                }
+                $afbeelding = $nieuw;
             }
-            $afbeelding = $nieuw;
         }
+
+        $stmt = $conn->prepare("UPDATE games SET
+                                    game_name = :game_name,
+                                    platform = :platform,
+                                    genre = :genre,
+                                    release_date = :release_date,
+                                    rating = :rating,
+                                    status = :status,
+                                    afbeelding = :afbeelding,
+                                    notitie = :notitie
+                                WHERE id = :id");
+        $stmt->execute([
+            'game_name'    => trim($_POST['game_name']),
+            'platform'     => $_POST['platform'],
+            'genre'        => $_POST['genre'],
+            'release_date' => $datum,
+            'rating'       => (int)$_POST['rating'],
+            'status'       => $_POST['status'],
+            'afbeelding'   => $afbeelding,
+            'notitie'      => trim($_POST['notitie']) ?: null,
+            'id'           => $id,
+        ]);
+
+        header('Location: index.php');
+        exit;
     }
-
-    $stmt = $conn->prepare("UPDATE games SET
-                                game_name = :game_name,
-                                platform = :platform,
-                                genre = :genre,
-                                release_date = :release_date,
-                                rating = :rating,
-                                status = :status,
-                                afbeelding = :afbeelding,
-                                notitie = :notitie
-                            WHERE id = :id");
-    $stmt->execute([
-        'game_name'    => trim($_POST['game_name']),
-        'platform'     => $_POST['platform'],
-        'genre'        => $_POST['genre'],
-        'release_date' => $_POST['release_date'] ?: null,
-        'rating'       => (int)$_POST['rating'],
-        'status'       => $_POST['status'],
-        'afbeelding'   => $afbeelding,
-        'notitie'      => trim($_POST['notitie']) ?: null,
-        'id'           => $id,
-    ]);
-
-    header('Location: index.php');
-    exit;
 }
 
 $platforms = ['pc' => 'PC', 'playstation' => 'PlayStation', 'xbox' => 'Xbox', 'nintendo' => 'Nintendo'];
@@ -94,8 +102,11 @@ $statussen = ['wishlist' => 'Wishlist', 'inbezit' => 'In bezit', 'speeltnu' => '
         </select>
 
         <label for="release_date">Release Datum:</label>
+        <?php if ($fout): ?>
+            <p class="fout"><?= htmlspecialchars($fout) ?></p>
+        <?php endif; ?>
         <input type="date" id="release_date" name="release_date"
-               value="<?= htmlspecialchars($game['release_date'] ?? '') ?>">
+               value="<?= htmlspecialchars($game['release_date'] ?? '') ?>" required>
 
         <label for="rating">Beoordeling:</label>
         <input type="range" id="rating" name="rating" min="0" max="5" step="1"

@@ -10,8 +10,6 @@
     <?php include 'header.php';?>
 
     <main class="main">
-        <h1>Game Spark</h1>
-        <h2>Over ons</h2>
     </main>
 
 

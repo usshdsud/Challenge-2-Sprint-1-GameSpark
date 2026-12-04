@@ -4,6 +4,18 @@ require __DIR__ . '/../app/conn.php';
 $platforms = ['pc' => 'PC', 'playstation' => 'PlayStation', 'xbox' => 'Xbox', 'nintendo' => 'Nintendo'];
 $genres = ['action' => 'Action', 'adventure' => 'Adventure', 'rpg' => 'RPG', 'strategy' => 'Strategy', 'sports' => 'Sports'];
 $statussen = ['wishlist' => 'Wishlist', 'inbezit' => 'In bezit', 'speeltnu' => 'Speelt nu', 'uitgespeeld' => 'Uitgespeeld'];
+$sortOptions = [
+    'name_asc' => 'Naam: A–Z',
+    'name_desc' => 'Naam: Z–A',
+    'year_asc' => 'Releasejaar: oplopend',
+    'year_desc' => 'Releasejaar: aflopend',
+    'rating_desc' => 'Rating: hoog–laag',
+    'rating_asc' => 'Rating: laag–hoog',
+];
+$sort = isset($_GET['reset_sort']) ? '' : ($_GET['sort'] ?? '');
+if (!is_string($sort) || !array_key_exists($sort, $sortOptions)) {
+    $sort = '';
+}
 
 $filters = [
     'name' => $_GET['name'] ?? '',
@@ -71,7 +83,15 @@ $query = 'SELECT * FROM games';
 if ($conditions) {
     $query .= ' WHERE ' . implode(' AND ', $conditions);
 }
-$query .= ' ORDER BY created_at DESC';
+$orderBy = [
+    'name_asc' => 'game_name ASC',
+    'name_desc' => 'game_name DESC',
+    'year_asc' => 'YEAR(release_date) ASC, game_name ASC',
+    'year_desc' => 'YEAR(release_date) DESC, game_name ASC',
+    'rating_desc' => 'rating DESC, game_name ASC',
+    'rating_asc' => 'rating ASC, game_name ASC',
+];
+$query .= ' ORDER BY ' . ($orderBy[$sort] ?? 'created_at DESC');
 $stmt = $conn->prepare($query);
 $stmt->execute($parameters);
 $games = $stmt->fetchAll();
@@ -162,8 +182,19 @@ $hasFilters = count(array_filter($filters, static fn($value) => $value !== '')) 
                     </select>
                 </div>
 
+                <div class="filter-field">
+                    <label for="game-sort">Sorteren op:</label>
+                    <select id="game-sort" name="sort">
+                        <option value="">Standaardvolgorde</option>
+                        <?php foreach ($sortOptions as $value => $label): ?>
+                            <option value="<?= htmlspecialchars($value) ?>" <?= $sort === $value ? 'selected' : '' ?>><?= htmlspecialchars($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
                 <div class="filter-acties">
                     <button class="knop" type="submit">Filteren</button>
+                    <button class="knop knop-reset" type="submit" name="reset_sort" value="1">Standaard sortering</button>
                     <a class="knop knop-reset" href="index.php">Filters wissen</a>
                 </div>
             </form>

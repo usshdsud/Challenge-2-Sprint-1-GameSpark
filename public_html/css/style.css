@@ -176,6 +176,7 @@ label {
 }
 
 input[type="text"],
+input[type="number"],
 input[type="date"],
 select,
 textarea {
@@ -198,6 +199,7 @@ textarea::placeholder {
 }
 
 input[type="text"]:focus,
+input[type="number"]:focus,
 input[type="date"]:focus,
 select:focus,
 textarea:focus {

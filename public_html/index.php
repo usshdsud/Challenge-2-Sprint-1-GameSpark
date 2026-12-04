@@ -6,12 +6,25 @@ $genres = ['action' => 'Action', 'adventure' => 'Adventure', 'rpg' => 'RPG', 'st
 $statussen = ['wishlist' => 'Wishlist', 'inbezit' => 'In bezit', 'speeltnu' => 'Speelt nu', 'uitgespeeld' => 'Uitgespeeld'];
 
 $filters = [
+    'name' => $_GET['name'] ?? '',
+    'release_year' => $_GET['release_year'] ?? '',
     'platform' => $_GET['platform'] ?? '',
     'genre' => $_GET['genre'] ?? '',
     'status' => $_GET['status'] ?? '',
     'rating_min' => $_GET['rating_min'] ?? '',
     'rating_max' => $_GET['rating_max'] ?? '',
 ];
+
+foreach (['name', 'release_year'] as $filter) {
+    if (!is_string($filters[$filter])) {
+        $filters[$filter] = '';
+    } else {
+        $filters[$filter] = trim($filters[$filter]);
+    }
+}
+if ($filters['release_year'] !== '' && !preg_match('/^\d{4}$/', $filters['release_year'])) {
+    $filters['release_year'] = '';
+}
 
 foreach (['platform' => $platforms, 'genre' => $genres, 'status' => $statussen] as $filter => $options) {
     if (!array_key_exists($filters[$filter], $options)) {
@@ -27,6 +40,14 @@ foreach (['rating_min', 'rating_max'] as $filter) {
 
 $conditions = [];
 $parameters = [];
+if ($filters['name'] !== '') {
+    $conditions[] = 'game_name LIKE :name_search';
+    $parameters['name_search'] = '%' . $filters['name'] . '%';
+}
+if ($filters['release_year'] !== '') {
+    $conditions[] = 'YEAR(release_date) = :release_year';
+    $parameters['release_year'] = (int)$filters['release_year'];
+}
 foreach (['genre', 'status'] as $filter) {
     if ($filters[$filter] !== '') {
         $conditions[] = "$filter = :$filter";
@@ -79,8 +100,18 @@ $hasFilters = count(array_filter($filters, static fn($value) => $value !== '')) 
 
     <main class="main main-lijst">
         <section class="filter-panel" aria-labelledby="filter-kop">
-            <h1 id="filter-kop">Games filteren</h1>
+            <h1 id="filter-kop">Games zoeken en filteren</h1>
             <form class="filters" method="get" action="index.php">
+                <div class="filter-field">
+                    <label for="search-name">Naam:</label>
+                    <input type="text" id="search-name" name="name" value="<?= htmlspecialchars($filters['name']) ?>" placeholder="Zoek op gamenaam">
+                </div>
+
+                <div class="filter-field">
+                    <label for="search-year">Releasejaar:</label>
+                    <input type="number" id="search-year" name="release_year" min="1000" max="9999" step="1" value="<?= htmlspecialchars($filters['release_year']) ?>" placeholder="Bijv. 2024">
+                </div>
+
                 <div class="filter-field">
                     <label for="filter-platform">Platform:</label>
                     <select id="filter-platform" name="platform">

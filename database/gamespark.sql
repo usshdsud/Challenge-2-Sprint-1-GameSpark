@@ -17,7 +17,7 @@ CREATE TABLE games (
     afbeelding VARCHAR(255) NULL,
     notitie VARCHAR(255) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT chk_rating CHECK (rating BETWEEN 1 AND 5)
+    CONSTRAINT chk_rating CHECK (rating BETWEEN 0 AND 5)
 );
 
 INSERT INTO games (game_name, platform, genre, release_date, rating, status) VALUES

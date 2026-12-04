@@ -98,7 +98,7 @@ $statussen = ['wishlist' => 'Wishlist', 'inbezit' => 'In bezit', 'speeltnu' => '
                value="<?= htmlspecialchars($game['release_date'] ?? '') ?>">
 
         <label for="rating">Beoordeling:</label>
-        <input type="range" id="rating" name="rating" min="1" max="5" step="1"
+        <input type="range" id="rating" name="rating" min="0" max="5" step="1"
                value="<?= (int)$game['rating'] ?>">
 
         <label for="status">Status:</label>

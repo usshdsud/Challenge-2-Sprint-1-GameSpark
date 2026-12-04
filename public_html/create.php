@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <input type="date" id="release_date" name="release_date">
 
         <label for="rating">Beoordeling:</label>
-        <input type="range" id="rating" name="rating" min="1" max="5" step="1">
+        <input type="range" id="rating" name="rating" min="0" max="5" step="1">
 
         <label for="status">Status:</label>
         <select id="status" name="status">

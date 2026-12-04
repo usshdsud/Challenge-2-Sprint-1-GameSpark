@@ -65,7 +65,7 @@ $statussen = ['wishlist' => 'Wishlist', 'inbezit' => 'In bezit', 'speeltnu' => '
             <?php endforeach; ?>
 
             <?php if (empty($games)): ?>
-                <p>Er zijn nog geen games toegevoegd. <a href="create.php">Voeg er een toe!</a></p>
+                <p>Er zijn nog geen games toegevoegd. <a class="knop" href="create.php">Voeg er een toe!</a></p>
             <?php endif; ?>
         </div>
     </main>

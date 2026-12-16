@@ -1,97 +1,28 @@
 <?php
-require __DIR__ . '/../app/conn.php';
+require __DIR__ . '/../app/controller.php';
 
 $id = (int)($_GET['id'] ?? 0);
-
-$stmt = $conn->prepare("SELECT * FROM games WHERE id = :id");
-$stmt->execute(['id' => $id]);
-$game = $stmt->fetch();
-
+$game = $controller->getGame($id);
 if (!$game) {
     header('Location: index.php');
     exit;
 }
 
 $platforms = ['pc' => 'PC', 'playstation' => 'PlayStation', 'xbox' => 'Xbox', 'nintendo' => 'Nintendo'];
-$stmt = $conn->prepare('SELECT platform FROM game_platforms WHERE game_id = :id');
-$stmt->execute(['id' => $id]);
-$currentPlatforms = $stmt->fetchAll(PDO::FETCH_COLUMN);
-$selectedPlatforms = $_SERVER['REQUEST_METHOD'] === 'POST'
-    ? ($_POST['platforms'] ?? [])
-    : $currentPlatforms;
-if (!is_array($selectedPlatforms)) {
-    $selectedPlatforms = [];
-}
+$selectedPlatforms = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['platforms'] ?? []) : $game['platforms'];
+if (!is_array($selectedPlatforms)) $selectedPlatforms = [];
 $selectedPlatforms = array_values(array_unique(array_intersect($selectedPlatforms, array_keys($platforms))));
-
 $fout = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $datum = trim($_POST['release_date'] ?? '');
-
-    if (!$selectedPlatforms) {
-        $fout = 'Kies minimaal één platform.';
-    } elseif ($datum === '') {
-        $fout = 'Vul de releasedatum in.';
-    } else {
-        $afbeelding = $game['afbeelding'];
-
-        if (!empty($_FILES['afbeelding']['name']) && $_FILES['afbeelding']['error'] === UPLOAD_ERR_OK) {
-            $toegestaan = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-            $mime = mime_content_type($_FILES['afbeelding']['tmp_name']);
-
-            if (isset($toegestaan[$mime])) {
-                $nieuw = uniqid('game_') . '.' . $toegestaan[$mime];
-                $uploadMap = __DIR__ . '/uploads';
-                if (!is_dir($uploadMap)) {
-                    mkdir($uploadMap, 0755, true);
-                }
-                move_uploaded_file($_FILES['afbeelding']['tmp_name'], $uploadMap . '/' . $nieuw);
-
-                if ($afbeelding) {
-                    @unlink(__DIR__ . '/uploads/' . basename($afbeelding));
-                }
-                $afbeelding = $nieuw;
-            }
-        }
-
-        $conn->beginTransaction();
-        $stmt = $conn->prepare("UPDATE games SET
-                                    game_name = :game_name,
-                                    platform = :platform,
-                                    genre = :genre,
-                                    release_date = :release_date,
-                                    rating = :rating,
-                                    status = :status,
-                                    afbeelding = :afbeelding,
-                                    notitie = :notitie
-                                WHERE id = :id");
-        $stmt->execute([
-            'game_name'    => trim($_POST['game_name']),
-            'platform'     => $selectedPlatforms[0],
-            'genre'        => $_POST['genre'],
-            'release_date' => $datum,
-            'rating'       => (int)$_POST['rating'],
-            'status'       => $_POST['status'],
-            'afbeelding'   => $afbeelding,
-            'notitie'      => trim($_POST['notitie']) ?: null,
-            'id'           => $id,
-        ]);
-
-        $stmt = $conn->prepare('DELETE FROM game_platforms WHERE game_id = :id');
-        $stmt->execute(['id' => $id]);
-        $platformStmt = $conn->prepare('INSERT INTO game_platforms (game_id, platform) VALUES (:game_id, :platform)');
-        foreach ($selectedPlatforms as $platform) {
-            $platformStmt->execute(['game_id' => $id, 'platform' => $platform]);
-        }
-        $conn->commit();
-
+    $fout = $controller->saveGame($_POST, $selectedPlatforms, $_FILES['afbeelding'] ?? null, $id);
+    if ($fout === null) {
         header('Location: index.php');
         exit;
     }
 }
 
-$genres    = ['action' => 'Action', 'adventure' => 'Adventure', 'rpg' => 'RPG', 'strategy' => 'Strategy', 'sports' => 'Sports'];
+$genres = ['action' => 'Action', 'adventure' => 'Adventure', 'rpg' => 'RPG', 'strategy' => 'Strategy', 'sports' => 'Sports'];
 $statussen = ['wishlist' => 'Wishlist', 'inbezit' => 'In bezit', 'speeltnu' => 'Speelt nu', 'uitgespeeld' => 'Uitgespeeld'];
 ?>
 <!DOCTYPE html>

@@ -1,71 +1,17 @@
 <?php
-require __DIR__ . '/../app/conn.php';
+require __DIR__ . '/../app/controller.php';
 
 $fout = '';
 $platforms = ['pc' => 'PC', 'playstation' => 'PlayStation', 'xbox' => 'Xbox', 'nintendo' => 'Nintendo'];
 $selectedPlatforms = $_POST['platforms'] ?? [];
-if (!is_array($selectedPlatforms)) {
-    $selectedPlatforms = [];
-}
+if (!is_array($selectedPlatforms)) $selectedPlatforms = [];
 $selectedPlatforms = array_values(array_unique(array_intersect($selectedPlatforms, array_keys($platforms))));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $naam = trim($_POST['game_name']);
-    $datum = trim($_POST['release_date'] ?? '');
-
-    if (!$selectedPlatforms) {
-        $fout = 'Kies minimaal één platform.';
-    } elseif ($datum === '') {
-        $fout = 'Vul de releasedatum in.';
-    } else {
-        $jaar = (int)date('Y', strtotime($datum));
-
-        $stmt = $conn->prepare("SELECT COUNT(*) FROM games
-                                WHERE LOWER(game_name) = LOWER(:naam)
-                                AND YEAR(release_date) = :jaar");
-        $stmt->execute(['naam' => $naam, 'jaar' => $jaar]);
-
-        if ($stmt->fetchColumn() > 0) {
-            $fout = "Deze game bestaat al met releasejaar $jaar. Dezelfde naam met een ander jaar mag wel.";
-        } else {
-            $afbeelding = null;
-
-            if (!empty($_FILES['afbeelding']['name']) && $_FILES['afbeelding']['error'] === UPLOAD_ERR_OK) {
-                $toegestaan = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-                $mime = mime_content_type($_FILES['afbeelding']['tmp_name']);
-                if (isset($toegestaan[$mime])) {
-                    $afbeelding = uniqid('game_') . '.' . $toegestaan[$mime];
-                    $uploadMap = __DIR__ . '/uploads';
-                    if (!is_dir($uploadMap)) {
-                        mkdir($uploadMap, 0755, true);
-                    }
-                    move_uploaded_file($_FILES['afbeelding']['tmp_name'], $uploadMap . '/' . $afbeelding);
-                }
-            }
-
-            $conn->beginTransaction();
-            $stmt = $conn->prepare("INSERT INTO games (game_name, platform, genre, release_date, rating, status, afbeelding, notitie)
-                                    VALUES (:game_name, :platform, :genre, :release_date, :rating, :status, :afbeelding, :notitie)");
-            $stmt->execute([
-                'game_name'    => $naam,
-                'platform'     => $selectedPlatforms[0],
-                'genre'        => $_POST['genre'],
-                'release_date' => $datum,
-                'rating'       => (int)$_POST['rating'],
-                'status'       => $_POST['status'],
-                'afbeelding'   => $afbeelding,
-                'notitie'      => trim($_POST['notitie']) ?: null,
-            ]);
-            $gameId = (int)$conn->lastInsertId();
-            $platformStmt = $conn->prepare('INSERT INTO game_platforms (game_id, platform) VALUES (:game_id, :platform)');
-            foreach ($selectedPlatforms as $platform) {
-                $platformStmt->execute(['game_id' => $gameId, 'platform' => $platform]);
-            }
-            $conn->commit();
-
-            header('Location: index.php');
-            exit;
-        }
+    $fout = $controller->saveGame($_POST, $selectedPlatforms, $_FILES['afbeelding'] ?? null);
+    if ($fout === null) {
+        header('Location: index.php');
+        exit;
     }
 }
 ?>

@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/conn.php';
 
-/** Handles database and upload work for the GameSpark pages. */
 class GameController
 {
     private PDO $db;
